@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KwitansiPro — Aplikasi Kwitansi Digital</title>
+
+  <!-- Tailwind CSS: Lokal terlebih dahulu, otomatis fallback ke CDN jika ./libs/tailwind.css belum ada -->
+  <link rel="stylesheet" href="./libs/tailwind.css" onerror="window.__twLocalMissing=true" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Custom Stylesheet Aplikasi -->
+  <link rel="stylesheet" href="./css/style.css" />
+
+  <!-- Library Lokal Offline (Simpan di folder www/libs/) -->
+  <script src="./libs/lucide.min.js" onerror="window.__lucideFailed=true"></script>
+  <script src="./libs/html2canvas.min.js" onerror="window.__h2cFailed=true"></script>
+  <script src="./libs/jspdf.umd.min.js" onerror="window.__jspdfFailed=true"></script>
+
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              serif: ['Georgia', 'Times New Roman', 'serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- Aturan Tema Gelap & Terang Terpadu (Langsung aktif meski CSS terpisah belum dimuat) -->
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Header Adaptif Mode Terang & Gelap */
+    header.app-header {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    header.app-header .header-title { color: #0f172a !important; }
+    header.app-header .header-sub { color: #64748b !important; }
+    header.app-header .desktop-nav { background-color: #f1f5f9; border: 1px solid #e2e8f0; }
+    header.app-header .nav-pill-idle { color: #475569; }
+    header.app-header .nav-pill-idle:hover { color: #0f172a; background-color: #e2e8f0; }
+    header.app-header .nav-badge { background-color: #cbd5e1; color: #1e293b; }
+    header.app-header .theme-toggle-btn {
+      background-color: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid #fcd34d !important;
+    }
+    header.app-header .header-new-btn {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+    }
+
+    /* Mode Gelap (html.dark) */
+    html.dark body {
+      background-color: #0b1120 !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark header.app-header {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-bottom: 1px solid #1e293b !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    html.dark header.app-header .header-title { color: #f8fafc !important; }
+    html.dark header.app-header .header-sub { color: #94a3b8 !important; }
+    html.dark header.app-header .desktop-nav { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark header.app-header .nav-pill-idle { color: #cbd5e1 !important; }
+    html.dark header.app-header .nav-pill-idle:hover { color: #ffffff !important; background-color: #334155 !important; }
+    html.dark header.app-header .nav-badge { background-color: #334155 !important; color: #e2e8f0 !important; }
+    html.dark header.app-header .theme-toggle-btn {
+      background-color: #1e293b !important;
+      color: #fde047 !important;
+      border: 1px solid #475569 !important;
+    }
+    html.dark header.app-header .header-new-btn {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    /* Kartu & Form UI Mode Gelap */
+    html.dark main section .bg-white,
+    html.dark #mobileSubNav,
+    html.dark nav.md\:hidden {
+      background-color: #111827 !important;
+      border-color: #1f2937 !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark #subBtn-form.bg-white,
+    html.dark #subBtn-preview.bg-white {
+      background-color: #1e293b !important;
+      color: #93c5fd !important;
+    }
+    html.dark #subBtn-form:not(.bg-white),
+    html.dark #subBtn-preview:not(.bg-white) {
+      color: #94a3b8 !important;
+    }
+    html.dark details.bg-slate-50\/70 {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    html.dark details summary,
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 { color: #f8fafc !important; }
+    html.dark .text-slate-700,
+    html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-100,
+    html.dark .bg-slate-200\/70 { background-color: #1e293b !important; }
+    html.dark .border-slate-100,
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-300 { border-color: #334155 !important; }
+    html.dark input:not([type="file"]),
+    html.dark select,
+    html.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    html.dark main .text-blue-700,
+    html.dark main .text-blue-600 { color: #93c5fd !important; }
+    html.dark main .bg-blue-50\/70,
+    html.dark main .bg-blue-50\/30 { background-color: rgba(30, 58, 138, 0.35) !important; }
+
+    /* Proteksi Kertas Kwitansi Agar Selalu Putih Bersih */
+    html.dark #receiptCaptureArea,
+    html.dark #receiptCaptureArea .bg-white {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html.dark #receiptCaptureArea .text-slate-900,
+    html.dark #receiptCaptureArea .text-slate-800 { color: #0f172a !important; }
+    html.dark #receiptCaptureArea .text-slate-700,
+    html.dark #receiptCaptureArea .text-slate-600 { color: #334155 !important; }
+    html.dark #receiptCaptureArea .text-slate-500,
+    html.dark #receiptCaptureArea .text-slate-400 { color: #64748b !important; }
+
+    .icon-fallback { display: inline-block; }
+    svg.lucide + .icon-fallback { display: none; }
+    .watermark-layer {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; user-select: none; z-index: 5; padding: 1.25rem;
+    }
+    .watermark-stamp {
+      transform: rotate(-18deg); font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;
+      text-align: center; line-height: 1.15; max-width: 86%; word-break: break-word;
+      border-width: 4px; border-style: double; border-radius: 14px; opacity: 0.17;
+    }
+    .receipt-foreground { position: relative; z-index: 10; }
+    .preview-stage { width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
+    .receipt-scaler { transform-origin: top center; transition: transform 0.2s ease; }
+    #sigCanvas { touch-action: none; cursor: crosshair; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="pb-24 md:pb-10">
+
+  <!-- ==================== TOP APP BAR (ADAPTIF MODE GELAP / TERANG) ==================== -->
+  <header id="appHeader" class="app-header sticky top-0 z-40 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-xs">
+          <i data-lucide="receipt-text" class="w-4 h-4 text-white"></i>
+          <span class="icon-fallback text-white font-bold text-xs">Rp</span>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerAppName" class="header-title font-bold text-sm sm:text-base leading-tight tracking-tight truncate">KwitansiPro</h1>
+          <p id="headerAppCopyright" class="header-sub text-[10px] truncate">© 2026 KwitansiPro</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Pills -->
+      <nav id="desktopNav" class="desktop-nav hidden md:flex items-center p-1 rounded-xl shrink-0">
+        <button onclick="switchTab('buat')" id="desk-tab-buat" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1.5">
+          <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>Buat
+        </button>
+        <button onclick="switchTab('riwayat')" id="desk-tab-riwayat" class="nav-pill-idle px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>Riwayat
+          <span id="badgeCountDesk" class="nav-badge text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('profil')" id="desk-tab-profil" class="nav-pill-idle px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>Profil
+        </button>
+      </nav>
+
+      <!-- Action Icons + Indikator Tema Jelas -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleTheme()" id="themeToggleBtn" title="Ganti Mode Gelap / Terang" class="theme-toggle-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+          <i data-lucide="moon" id="themeIcon" class="w-3.5 h-3.5"></i>
+          <span id="themeBadgeEmoji" class="text-xs leading-none">☀️</span>
+          <span id="themeLabelText" class="text-[11px] font-bold">Terang</span>
+        </button>
+        <button onclick="resetFormNew()" title="Kwitansi Baru" class="header-new-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition active:scale-95">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Baru</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-6">
+
+    <!-- ==================== TAB 1: BUAT KWITANSI ==================== -->
+    <section id="view-buat" class="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+
+      <!-- MOBILE SUB-SWITCHER -->
+      <div id="mobileSubNav" class="lg:hidden grid grid-cols-2 p-1 rounded-xl bg-slate-200/80 border border-slate-200">
+        <button type="button" onclick="setMobileSubView('form')" id="subBtn-form" class="py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition flex items-center justify-center gap-1.5">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>1. Isi Data
+        </button>
+        <button type="button" onclick="setMobileSubView('preview')" id="subBtn-preview" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i>2. Lihat & Ekspor
+        </button>
+      </div>
+
+      <!-- KOLOM KIRI: FORM INPUT TERPADU -->
+      <div id="panel-form" class="lg:col-span-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80 space-y-4">
+
+          <!-- Baris 1: Nomor & Tanggal -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">No. Kwitansi</label>
+              <div class="flex rounded-xl overflow-hidden border border-slate-300 focus-within:border-blue-500">
+                <input type="text" id="inNomor" class="w-full px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-slate-800 focus:outline-none" placeholder="KWT/2026/001" oninput="renderPreview()" />
+                <button type="button" onclick="incrementReceiptNumber()" title="Nomor +1" class="px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border-l border-slate-300 font-bold text-xs">+1</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal</label>
+              <input type="date" id="inTanggal" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-blue-500" onchange="renderPreview()" />
+            </div>
+          </div>
+
+          <!-- Baris 2: Terima Dari -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Terima Dari <span class="text-rose-500">*</span></label>
+            <input type="text" id="inPembayar" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-800 font-medium focus:outline-none focus:border-blue-500" placeholder="Nama pembayar / instansi" oninput="renderPreview()" />
+          </div>
+
+          <!-- Baris 3: Nominal & Terbilang -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-slate-500">Nominal Pembayaran <span class="text-rose-500">*</span></label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="addNominal(50000)" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md">+50rb</button>
+                <button type="button" onclick="addNominal(100000)" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md">+100rb</button>
+                <button type="button" onclick="addNominal(1000000)" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md">+1Jt</button>
+                <button type="button" onclick="setNominal(0)" class="px-1.5 py-0.5 text-[10px] font-semibold text-rose-500 hover:bg-rose-50 rounded-md">Reset</button>
+              </div>
+            </div>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">Rp</span>
+              <input type="text" inputmode="numeric" id="inNominal" class="w-full pl-10 pr-4 py-2.5 text-lg font-mono font-bold rounded-xl border border-slate-300 text-blue-700 bg-blue-50/30 focus:outline-none focus:border-blue-500" placeholder="0" oninput="handleNominalInput(this)" />
+            </div>
+            <p id="terbilangPreviewBox" class="mt-1.5 text-[11px] italic text-slate-500 truncate">
+              # Nol Rupiah #
+            </p>
+          </div>
+
+          <!-- Baris 4: Untuk Pembayaran -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Untuk Pembayaran <span class="text-rose-500">*</span></label>
+            <textarea id="inKeterangan" rows="2" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-blue-500" placeholder="Keterangan transaksi..." oninput="renderPreview()"></textarea>
+          </div>
+
+          <!-- Panel Lipat: Watermark, Metode & Penandatangan -->
+          <details class="group rounded-xl border border-slate-200 bg-slate-50/70">
+            <summary class="flex items-center justify-between px-3.5 py-2.5 cursor-pointer text-xs font-semibold text-slate-700 select-none">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
+                Watermark, Metode & Penerima
+              </span>
+              <span id="summaryStatusHint" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                LUNAS • Transfer
+              </span>
+            </summary>
+
+            <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-200 space-y-3">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-semibold text-slate-500">Teks Watermark</label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="setWatermarkColor('emerald')" data-wm-color="emerald" class="wm-color-btn w-3.5 h-3.5 rounded-full bg-emerald-600 ring-2 ring-offset-1 ring-emerald-600"></button>
+                    <button type="button" onclick="setWatermarkColor('amber')" data-wm-color="amber" class="wm-color-btn w-3.5 h-3.5 rounded-full bg-amber-500 opacity-70"></button>
+                    <button type="button" onclick="setWatermarkColor('rose')" data-wm-color="rose" class="wm-color-btn w-3.5 h-3.5 rounded-full bg-rose-600 opacity-70"></button>
+                    <button type="button" onclick="setWatermarkColor('blue')" data-wm-color="blue" class="wm-color-btn w-3.5 h-3.5 rounded-full bg-blue-600 opacity-70"></button>
+                    <button type="button" onclick="setWatermarkColor('slate')" data-wm-color="slate" class="wm-color-btn w-3.5 h-3.5 rounded-full bg-slate-700 opacity-70"></button>
+                  </div>
+                </div>
+                <input type="text" id="inStatus" value="LUNAS" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-bold uppercase text-slate-800 focus:outline-none focus:border-blue-500" placeholder="Kosongkan jika tanpa watermark" oninput="renderPreview()" />
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  <button type="button" onclick="applyWatermarkPreset('LUNAS', 'emerald')" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">LUNAS</button>
+                  <button type="button" onclick="applyWatermarkPreset('DP / UANG MUKA', 'amber')" class="px-2 py-0.5 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 rounded">DP</button>
+                  <button type="button" onclick="applyWatermarkPreset('CICILAN', 'blue')" class="px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded">CICILAN</button>
+                  <button type="button" onclick="applyWatermarkPreset('BELUM LUNAS', 'rose')" class="px-2 py-0.5 text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded">BELUM LUNAS</button>
+                  <button type="button" onclick="applyWatermarkPreset('', 'slate')" class="px-2 py-0.5 text-[10px] font-medium bg-slate-200/70 text-slate-600 rounded ml-auto">Kosong</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Bayar</label>
+                  <select id="inMetode" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800" onchange="renderPreview()">
+                    <option value="Tunai">Tunai</option>
+                    <option value="Transfer Bank" selected>Transfer Bank</option>
+                    <option value="QRIS">QRIS</option>
+                    <option value="Debit/Kredit">Debit/Kredit</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Penerima</label>
+                  <input type="text" id="inSignerName" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 text-slate-800 font-medium" oninput="renderPreview()" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Jabatan Penerima</label>
+                <input type="text" id="inSignerTitle" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 text-slate-700" oninput="renderPreview()" />
+              </div>
+            </div>
+          </details>
+
+          <!-- Tombol Lanjut ke Preview khusus Mobile -->
+          <button type="button" onclick="setMobileSubView('preview')" class="lg:hidden w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs">
+            <span>Lihat Hasil Kwitansi</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: PILIHAN TEMPLATE, LIVE PREVIEW & EKSPOR -->
+      <div id="panel-preview" class="hidden lg:block lg:col-span-7 space-y-3">
+
+        <!-- Segmented Template Bar -->
+        <div class="bg-white rounded-2xl p-2 shadow-2xs border border-slate-200/80 flex items-center justify-between gap-2">
+          <div class="grid grid-cols-4 gap-1.5 flex-1">
+            <button type="button" onclick="selectTemplate('klasik')" id="tpl-btn-klasik" class="tpl-btn py-2 px-2 rounded-xl border border-blue-600 bg-blue-50/70 text-center transition">
+              <div class="font-bold text-xs text-slate-800">Klasik</div>
+            </button>
+            <button type="button" onclick="selectTemplate('modern')" id="tpl-btn-modern" class="tpl-btn py-2 px-2 rounded-xl border border-transparent hover:bg-slate-50 text-center transition">
+              <div class="font-bold text-xs text-slate-700">Modern</div>
+            </button>
+            <button type="button" onclick="selectTemplate('voucher')" id="tpl-btn-voucher" class="tpl-btn py-2 px-2 rounded-xl border border-transparent hover:bg-slate-50 text-center transition">
+              <div class="font-bold text-xs text-slate-700">Voucher</div>
+            </button>
+            <button type="button" onclick="selectTemplate('portrait')" id="tpl-btn-portrait" class="tpl-btn py-2 px-2 rounded-xl border border-transparent hover:bg-slate-50 text-center transition">
+              <div class="font-bold text-xs text-slate-700">Mobile</div>
+            </button>
+          </div>
+
+          <button type="button" onclick="switchTab('profil')" title="Atur Logo & Tanda Tangan" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 flex items-center gap-1">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">TTD</span>
+          </button>
+        </div>
+
+        <!-- Preview Stage -->
+        <div class="bg-slate-200/70 rounded-2xl p-3 sm:p-4 border border-slate-300/70">
+          <div id="previewStage" class="preview-stage">
+            <div id="receiptScaler" class="receipt-scaler">
+              <div id="receiptCaptureArea" class="bg-white text-slate-900 shadow-lg">
+                <!-- Konten kwitansi dirender dinamis lewat JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Bar Ringkas -->
+        <div class="bg-white rounded-2xl p-3 shadow-2xs border border-slate-200/80 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveReceiptToHistory()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+              <i data-lucide="save" class="w-4 h-4 text-blue-400"></i>
+              <span>Simpan</span>
+            </button>
+
+            <button type="button" onclick="shareReceiptImage()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+              <span>Kirim WA</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="exportAsPNG()" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="image" class="w-3.5 h-3.5 text-blue-600"></i>
+              <span>PNG</span>
+            </button>
+
+            <button type="button" onclick="exportAsPDF()" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-600"></i>
+              <span>PDF</span>
+            </button>
+
+            <button type="button" onclick="printReceiptSmart()" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span>Cetak</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: RIWAYAT KWITANSI ==================== -->
+    <section id="view-riwayat" class="hidden max-w-3xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">Riwayat Kwitansi</h2>
+            <p class="text-xs text-slate-500"><span id="statTotalCount" class="font-bold text-slate-700">0</span> transaksi • Total <span id="statTotalAmount" class="font-mono font-bold text-emerald-700">Rp 0</span></p>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportBackupJSON()" title="Backup JSON" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>Backup
+            </button>
+            <label title="Restore JSON" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>Restore
+              <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="searchHistory" oninput="renderHistoryList()" class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-blue-500" placeholder="Cari nomor, nama, atau keterangan..." />
+        </div>
+
+        <div id="historyListContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROFIL & PENGATURAN APLIKASI ==================== -->
+    <section id="view-profil" class="hidden max-w-2xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-2xs border border-slate-200/80 space-y-5">
+
+        <!-- Profil Usaha -->
+        <div class="space-y-3">
+          <h2 class="font-bold text-base text-slate-800">Profil Usaha & Kop</h2>
+
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="w-14 h-14 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="profLogoPreview" src="" alt="Logo" class="w-full h-full object-contain hidden" />
+              <i id="profLogoPlaceholder" data-lucide="image-plus" class="w-5 h-5 text-slate-400"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-xs text-slate-800 mb-1.5">Logo Usaha</div>
+              <div class="flex gap-2">
+                <label class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                  Pilih Gambar
+                  <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                </label>
+                <button type="button" onclick="removeLogo()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Usaha / Instansi</label>
+              <input type="text" id="profNamaUsaha" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 font-semibold text-slate-800" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Alamat</label>
+              <input type="text" id="profAlamat" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 text-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Telepon / WA</label>
+              <input type="text" id="profPhone" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 text-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kota Penerbitan</label>
+              <input type="text" id="profKota" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 text-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Penandatangan Default</label>
+              <input type="text" id="profPenandatangan" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 font-semibold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Jabatan Default</label>
+              <input type="text" id="profJabatan" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 text-slate-700" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tanda Tangan Digital -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-slate-700">Tanda Tangan Digital</span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="clearSignaturePad()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">Hapus</button>
+              <label class="px-2.5 py-1 rounded-lg bg-blue-50 text-xs font-semibold text-blue-700 cursor-pointer">
+                Upload
+                <input type="file" accept="image/*" class="hidden" onchange="handleSigUpload(event)" />
+              </label>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-dashed border-slate-300 overflow-hidden">
+            <canvas id="sigCanvas" width="520" height="140" class="w-full h-32 block"></canvas>
+          </div>
+        </div>
+
+        <!-- Panel Lipat: Branding Aplikasi & Email -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/70">
+          <summary class="px-3.5 py-2.5 cursor-pointer text-xs font-semibold text-slate-600 flex items-center justify-between">
+            <span>Branding Aplikasi, Copyright & Email</span>
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </summary>
+          <div class="p-3.5 pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Aplikasi (Header)</label>
+              <input type="text" id="setAppName" oninput="previewHeaderLive()" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Teks Copyright</label>
+              <input type="text" id="setAppCopyright" oninput="previewHeaderLive()" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-700" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Email / Website Usaha</label>
+              <input type="text" id="profEmail" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-700" />
+            </div>
+          </div>
+        </details>
+
+        <button type="button" onclick="saveProfileSettings()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>Simpan Pengaturan</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200">
+    <div class="grid grid-cols-3 h-14">
+      <button onclick="switchTab('buat')" id="mob-tab-buat" class="flex flex-col items-center justify-center gap-0.5 text-blue-600 font-bold text-[10px]">
+        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+        <span>Buat</span>
+      </button>
+
+      <button onclick="switchTab('riwayat')" id="mob-tab-riwayat" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px] relative">
+        <div class="relative">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span id="badgeCountMob" class="absolute -top-1.5 -right-3 bg-blue-600 text-white text-[9px] font-bold px-1.5 rounded-full">0</span>
+        </div>
+        <span>Riwayat</span>
+      </button>
+
+      <button onclick="switchTab('profil')" id="mob-tab-profil" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Profil</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL KONFIRMASI HAPUS ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Hapus Kwitansi?</h3>
+        <p class="text-xs text-slate-500 mt-1">Data kwitansi ini akan dihapus permanen.</p>
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+        <button type="button" id="confirmDeleteBtn" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <!-- Main Application Script -->
+  <script src="./js/app.js"></script>
+  <script>
+    // Fallback otomatis jika ./js/app.js tidak termuat (saat dibuka di Preview tunggal)
+    if (typeof window.setMobileSubView !== 'function') {
+      window.__fallbackState = {
+        tpl: 'klasik',
+        wmColor: 'emerald',
+        history: []
+      };
+
+      window.applyTheme = function(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        try { localStorage.setItem('kwitansipro_theme_v2', isDark ? 'dark' : 'light'); } catch (e) {}
+        var emojiEl = document.getElementById('themeBadgeEmoji');
+        var labelEl = document.getElementById('themeLabelText');
+        if (emojiEl) emojiEl.textContent = isDark ? '🌙' : '☀️';
+        if (labelEl) labelEl.textContent = isDark ? 'Gelap' : 'Terang';
+      };
+
+      window.toggleTheme = function() {
+        window.applyTheme(!document.documentElement.classList.contains('dark'));
+      };
+
+      window.setMobileSubView = function(mode) {
+        var formPanel = document.getElementById('panel-form');
+        var prevPanel = document.getElementById('panel-preview');
+        var btnForm = document.getElementById('subBtn-form');
+        var btnPrev = document.getElementById('subBtn-preview');
+        if (!formPanel || !prevPanel) return;
+
+        if (mode === 'preview') {
+          formPanel.classList.add('hidden', 'lg:block');
+          prevPanel.classList.remove('hidden');
+          if (btnPrev) btnPrev.className = 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition flex items-center justify-center gap-1.5';
+          if (btnForm) btnForm.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 transition flex items-center justify-center gap-1.5';
+          if (typeof window.renderPreview === 'function') window.renderPreview();
+        } else {
+          prevPanel.classList.add('hidden', 'lg:block');
+          formPanel.classList.remove('hidden');
+          if (btnForm) btnForm.className = 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition flex items-center justify-center gap-1.5';
+          if (btnPrev) btnPrev.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 transition flex items-center justify-center gap-1.5';
+        }
+      };
+
+      window.switchTab = function(tabName) {
+        ['buat', 'riwayat', 'profil'].forEach(function(t) {
+          var v = document.getElementById('view-' + t);
+          if (v) v.classList.toggle('hidden', t !== tabName);
+          var d = document.getElementById('desk-tab-' + t);
+          if (d) {
+            d.className = (t === tabName)
+              ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1.5'
+              : 'nav-pill-idle px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5';
+          }
+          var m = document.getElementById('mob-tab-' + t);
+          if (m) {
+            m.classList.toggle('text-blue-600', t === tabName);
+            m.classList.toggle('font-bold', t === tabName);
+            m.classList.toggle('text-slate-500', t !== tabName);
+          }
+        });
+      };
+
+      window.setNominal = function(val) {
+        var el = document.getElementById('inNominal');
+        if (el) el.value = val > 0 ? Number(val).toLocaleString('id-ID') : '';
+        window.renderPreview();
+      };
+
+      window.addNominal = function(add) {
+        var el = document.getElementById('inNominal');
+        var cur = el ? parseInt(String(el.value).replace(/\D/g, '') || '0', 10) : 0;
+        window.setNominal(cur + add);
+      };
+
+      window.handleNominalInput = function(el) {
+        var cur = parseInt(String(el.value).replace(/\D/g, '') || '0', 10);
+        el.value = cur > 0 ? cur.toLocaleString('id-ID') : '';
+        window.renderPreview();
+      };
+
+      window.incrementReceiptNumber = function() {
+        var el = document.getElementById('inNomor');
+        if (!el) return;
+        var m = el.value.match(/(\d+)$/);
+        if (m) {
+          var next = String(parseInt(m[1], 10) + 1).padStart(m[1].length, '0');
+          el.value = el.value.slice(0, -m[1].length) + next;
+        }
+        window.renderPreview();
+      };
+
+      window.resetFormNew = function() {
+        var p = document.getElementById('inPembayar');
+        var k = document.getElementById('inKeterangan');
+        if (p) p.value = '';
+        if (k) k.value = '';
+        window.setNominal(0);
+        window.switchTab('buat');
+        window.setMobileSubView('form');
+      };
+
+      window.setWatermarkColor = function(c) {
+        window.__fallbackState.wmColor = c;
+        window.renderPreview();
+      };
+
+      window.applyWatermarkPreset = function(txt, c) {
+        var st = document.getElementById('inStatus');
+        if (st) st.value = txt;
+        window.__fallbackState.wmColor = c;
+        window.renderPreview();
+      };
+
+      window.selectTemplate = function(tpl) {
+        window.__fallbackState.tpl = tpl;
+        document.querySelectorAll('.tpl-btn').forEach(function(b) {
+          b.classList.remove('border-blue-600', 'bg-blue-50/70');
+          b.classList.add('border-transparent');
+        });
+        var act = document.getElementById('tpl-btn-' + tpl);
+        if (act) {
+          act.classList.remove('border-transparent');
+          act.classList.add('border-blue-600', 'bg-blue-50/70');
+        }
+        window.renderPreview();
+      };
+
+      window.renderPreview = function() {
+        var area = document.getElementById('receiptCaptureArea');
+        if (!area) return;
+        var nomor = (document.getElementById('inNomor') || {}).value || 'KWT/2026/001';
+        var pembayar = (document.getElementById('inPembayar') || {}).value || 'Nama Pembayar';
+        var nominal = (document.getElementById('inNominal') || {}).value || '0';
+        var ket = (document.getElementById('inKeterangan') || {}).value || 'Pembayaran transaksi';
+        var status = (document.getElementById('inStatus') || {}).value || '';
+        area.style.width = '100%';
+        area.innerHTML =
+          '<div class="p-5 border-2 border-slate-800 bg-white text-slate-900 relative">' +
+            (status ? '<div class="text-xs font-extrabold text-emerald-700 mb-1">[' + status + ']</div>' : '') +
+            '<div class="font-bold text-base">KWITANSI • ' + nomor + '</div>' +
+            '<div class="text-xs text-slate-600 mt-2">Terima dari: <strong>' + pembayar + '</strong></div>' +
+            '<div class="text-xs text-slate-600 mt-1">Untuk: ' + ket + '</div>' +
+            '<div class="mt-3 p-2.5 bg-slate-900 text-white font-mono font-bold text-base rounded">Rp ' + nominal + '</div>' +
+          '</div>';
+      };
+
+      window.saveReceiptToHistory = function() {};
+      window.shareReceiptImage = function() {};
+      window.exportAsPNG = function() {};
+      window.exportAsPDF = function() { window.print(); };
+      window.printReceiptSmart = function() { window.print(); };
+      window.renderHistoryList = function() {};
+      window.exportBackupJSON = function() {};
+      window.importBackupJSON = function() {};
+      window.handleLogoUpload = function() {};
+      window.removeLogo = function() {};
+      window.clearSignaturePad = function() {};
+      window.handleSigUpload = function() {};
+      window.previewHeaderLive = function() {};
+      window.saveProfileSettings = function() { window.switchTab('buat'); };
+      window.closeConfirmModal = function() {};
+
+      (function() {
+        var saved = null;
+        try { saved = localStorage.getItem('kwitansipro_theme_v2'); } catch (e) {}
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        window.applyTheme(saved ? saved === 'dark' : prefersDark);
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        window.renderPreview();
+      })();
+    }
+  </script>
+</body>
+</html>
